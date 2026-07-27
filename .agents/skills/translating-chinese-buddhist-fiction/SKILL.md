@@ -35,7 +35,7 @@ Produce natural American literary prose without changing facts, relationships, B
 - Put one `#` chapter heading at the top, followed by the chapter prose. Do not add analysis, chunk IDs, review notes, or translator commentary to the reader-facing file.
 - Chunks are work units, not final files. Assemble them in source order, check every join, and review the assembled chapter before marking it complete.
 - If a chapter is partly translated already, copy its approved English opening unchanged and append the reviewed continuation in the same chapter file. Do not split one chapter across the legacy TXT and Markdown outputs.
-- Keep source chunks, draft variants, continuity notes, and review reports outside the final `translation/` tree.
+- Keep source chunks, draft variants, continuity notes, and review reports under `.translation-work/`, outside the final `translation/` tree. Create a chapter work folder only when that chapter starts.
 - Do not build a new all-in-one TXT file. A combined edition may be exported from the chapter files only after every chapter is approved.
 
 ## Check each chunk
