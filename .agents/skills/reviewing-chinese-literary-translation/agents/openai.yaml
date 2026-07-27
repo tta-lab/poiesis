@@ -1,0 +1,4 @@
+interface:
+  display_name: "Chinese Literary Translation Reviewer"
+  short_description: "Source-grounded review for omissions and drift"
+  default_prompt: "Use $reviewing-chinese-literary-translation to audit this Chinese-to-English draft against its source."
