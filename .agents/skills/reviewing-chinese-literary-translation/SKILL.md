@@ -50,3 +50,5 @@ End with counts by severity. A pass must mean zero blocking and zero major defec
 ## Repair verification
 
 On a later pass, check only whether each listed defect was fixed and whether the repair introduced a new defect. Do not silently expand scope.
+
+Review the assembled chapter Markdown before approval, not only its individual chunks. Confirm that it has one chapter heading, no work notes, no missing or duplicated join text, and no dependency on the legacy all-in-one TXT for the remainder of that chapter.

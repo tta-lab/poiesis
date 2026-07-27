@@ -29,6 +29,15 @@ Produce natural American literary prose without changing facts, relationships, B
 - Distinguish moral judgment from relationship language. For example, `情义` usually concerns loyalty, affection, or regard for a bond; do not flatten it to generic “decency” unless the context is plainly moral.
 - Output only plain translated prose unless the user asks for notes. Do not wrap it in Markdown fences, add a label, or prefix it with commentary.
 
+## Assemble by chapter
+
+- Keep the final manuscript as one Markdown file per chapter under `translation/part-1/` or `translation/part-2/`. Use names such as `chapter-10-resolving-doubts-in-city-a.md`.
+- Put one `#` chapter heading at the top, followed by the chapter prose. Do not add analysis, chunk IDs, review notes, or translator commentary to the reader-facing file.
+- Chunks are work units, not final files. Assemble them in source order, check every join, and review the assembled chapter before marking it complete.
+- If a chapter is partly translated already, copy its approved English opening unchanged and append the reviewed continuation in the same chapter file. Do not split one chapter across the legacy TXT and Markdown outputs.
+- Keep source chunks, draft variants, continuity notes, and review reports outside the final `translation/` tree.
+- Do not build a new all-in-one TXT file. A combined edition may be exported from the chapter files only after every chapter is approved.
+
 ## Check each chunk
 
 Compare source and translation paragraph by paragraph:
@@ -46,4 +55,4 @@ If a phrase is uncertain, mark it for review outside the manuscript. Do not sile
 
 ## Whole-book pass
 
-After assembly, search for variant spellings and glossary violations, then review chapter joins, heading sequence, omissions, duplicated passages, and character continuity. Keep an audit copy with stable source chunk IDs until final approval.
+After assembly, search for variant spellings and glossary violations, then review chapter joins, file and heading sequence, omissions, duplicated passages, and character continuity. Keep an audit copy with stable source chunk IDs outside the final chapter tree until final approval.
