@@ -36,8 +36,9 @@ impl Config {
     }
 
     fn from_toml(content: &str) -> Result<Self, PoiesisError> {
-        let file: ConfigFile =
-            toml::from_str(content).map_err(|e| PoiesisError::ConfigParseFailed(e.to_string()))?;
+        let file: ConfigFile = toml::from_str(content).map_err(|_| {
+            PoiesisError::ConfigParseFailed("invalid or missing site setting".to_string())
+        })?;
 
         if file.site.password.trim().is_empty() {
             return Err(PoiesisError::EmptyPassword);
@@ -122,6 +123,23 @@ password = "   "
         assert!(result.is_err());
         let err = PoiesisError::ConfigParseFailed(result.unwrap_err().to_string());
         assert!(matches!(err, PoiesisError::ConfigParseFailed(_)));
+    }
+
+    #[test]
+    fn test_config_parse_error_does_not_expose_password() {
+        let password = "8675309";
+        let toml = format!(
+            r#"
+[site]
+url = "https://example.org"
+username = "neil"
+password = {password}
+"#
+        );
+
+        let error = Config::from_toml(&toml).unwrap_err().to_string();
+
+        assert!(!error.contains(password), "parse error exposed password");
     }
 
     #[test]
