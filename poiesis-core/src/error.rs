@@ -37,14 +37,7 @@ pub enum PoiesisError {
     #[error("config parse failed: {0}. Run 'poi --help' for setup instructions.")]
     ConfigParseFailed(String),
 
-    #[error(
-        "POIESIS_PASSWORD environment variable not set. Run 'poi --help' for setup instructions."
-    )]
-    MissingPassword,
-
-    #[error(
-        "POIESIS_PASSWORD environment variable is empty. Run 'poi --help' for setup instructions."
-    )]
+    #[error("password in config.toml is empty. Run 'poi --help' for setup instructions.")]
     EmptyPassword,
 
     // I/O

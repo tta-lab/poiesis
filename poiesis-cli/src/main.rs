@@ -11,8 +11,7 @@ mod util;
 ///   [site]
 ///   url = "https://your-site.com"
 ///   username = "your-username"
-///
-/// Password: set POIESIS_PASSWORD environment variable
+///   password = "xxxx xxxx xxxx xxxx xxxx xxxx"
 #[derive(Parser)]
 #[command(name = "poi", version, about)]
 struct Cli {
