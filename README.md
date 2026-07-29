@@ -12,12 +12,13 @@ Create `~/.config/poiesis/config.toml`:
 [site]
 url = "https://your-site.com"
 username = "your-username"
+password = "xxxx xxxx xxxx xxxx xxxx xxxx"
 ```
 
-Set the `POIESIS_PASSWORD` environment variable to your WordPress application password:
+Restrict the file to your user account because it contains a credential:
 
 ```bash
-export POIESIS_PASSWORD="xxxx xxxx xxxx xxxx xxxx xxxx"
+chmod 600 ~/.config/poiesis/config.toml
 ```
 
 ### Install

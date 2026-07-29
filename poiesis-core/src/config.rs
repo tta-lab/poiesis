@@ -19,10 +19,11 @@ struct ConfigFile {
 struct SiteConfig {
     url: String,
     username: String,
+    password: String,
 }
 
 impl Config {
-    /// Load from ~/.config/poiesis/config.toml + POIESIS_PASSWORD env var
+    /// Load from ~/.config/poiesis/config.toml
     pub fn load() -> Result<Self, PoiesisError> {
         let config_path = config_path();
 
@@ -31,19 +32,22 @@ impl Config {
         }
 
         let content = std::fs::read_to_string(&config_path)?;
-        let file: ConfigFile =
-            toml::from_str(&content).map_err(|e| PoiesisError::ConfigParseFailed(e.to_string()))?;
+        Self::from_toml(&content)
+    }
 
-        let password = match std::env::var("POIESIS_PASSWORD") {
-            Ok(p) if p.is_empty() => return Err(PoiesisError::EmptyPassword),
-            Ok(p) => p,
-            Err(_) => return Err(PoiesisError::MissingPassword),
-        };
+    fn from_toml(content: &str) -> Result<Self, PoiesisError> {
+        let file: ConfigFile = toml::from_str(content).map_err(|_| {
+            PoiesisError::ConfigParseFailed("invalid or missing site setting".to_string())
+        })?;
+
+        if file.site.password.trim().is_empty() {
+            return Err(PoiesisError::EmptyPassword);
+        }
 
         Ok(Config {
             url: file.site.url.trim_end_matches('/').to_string(),
             username: file.site.username,
-            password,
+            password: file.site.password,
         })
     }
 }
@@ -66,30 +70,38 @@ mod tests {
 [site]
 url = "https://example.org"
 username = "neil"
+password = "test-password"
 "#;
         let file: ConfigFile = toml::from_str(toml).unwrap();
         assert_eq!(file.site.url, "https://example.org");
         assert_eq!(file.site.username, "neil");
+        assert_eq!(file.site.password, "test-password");
     }
 
     #[test]
-    fn test_missing_password_env() {
-        let result: Result<String, PoiesisError> =
-            match std::env::var("__DEFINITELY_MISSING_POIESIS_PW__") {
-                Err(_) => Err(PoiesisError::MissingPassword),
-                Ok(_) => Ok("found".to_string()),
-            };
-        assert!(matches!(result, Err(PoiesisError::MissingPassword)));
+    fn test_config_file_requires_password() {
+        let toml = r#"
+[site]
+url = "https://example.org"
+username = "neil"
+"#;
+
+        let result: Result<ConfigFile, _> = toml::from_str(toml);
+
+        assert!(result.is_err(), "password must be present in config.toml");
     }
 
     #[test]
-    fn test_empty_password_env() {
-        let password = "";
-        let result: Result<String, PoiesisError> = if password.is_empty() {
-            Err(PoiesisError::EmptyPassword)
-        } else {
-            Ok(password.to_string())
-        };
+    fn test_empty_password_in_config() {
+        let toml = r#"
+[site]
+url = "https://example.org"
+username = "neil"
+password = "   "
+"#;
+
+        let result = Config::from_toml(toml);
+
         assert!(matches!(result, Err(PoiesisError::EmptyPassword)));
     }
 
@@ -111,6 +123,23 @@ username = "neil"
         assert!(result.is_err());
         let err = PoiesisError::ConfigParseFailed(result.unwrap_err().to_string());
         assert!(matches!(err, PoiesisError::ConfigParseFailed(_)));
+    }
+
+    #[test]
+    fn test_config_parse_error_does_not_expose_password() {
+        let password = "8675309";
+        let toml = format!(
+            r#"
+[site]
+url = "https://example.org"
+username = "neil"
+password = {password}
+"#
+        );
+
+        let error = Config::from_toml(&toml).unwrap_err().to_string();
+
+        assert!(!error.contains(password), "parse error exposed password");
     }
 
     #[test]
