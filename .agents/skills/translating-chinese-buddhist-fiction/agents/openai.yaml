@@ -1,0 +1,4 @@
+interface:
+  display_name: "Chinese Buddhist Fiction Translator"
+  short_description: "Consistent literary translation with Buddhist terms"
+  default_prompt: "Use $translating-chinese-buddhist-fiction to continue this Chinese novel in natural American English."
