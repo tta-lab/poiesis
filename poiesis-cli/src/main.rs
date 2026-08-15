@@ -131,18 +131,16 @@ enum Command {
         slug: Option<String>,
     },
 
-    /// Delete a section or trash a post
-    Delete {
+    /// Move a post or page to the trash (reversible)
+    Trash {
         /// Post or page ID
         id: String,
+    },
 
-        /// Delete a specific section only
-        #[arg(long, value_name = "SID")]
-        section: Option<String>,
-
-        /// Confirm trashing the entire post
-        #[arg(long)]
-        force: bool,
+    /// Post/page section operations
+    Section {
+        #[command(subcommand)]
+        command: SectionCommand,
     },
 
     /// Rename a section heading
@@ -180,6 +178,18 @@ enum Command {
     Append {
         /// Post or page ID
         id: String,
+    },
+}
+
+#[derive(Subcommand)]
+enum SectionCommand {
+    /// Remove a section (heading and body) from a post or page
+    Remove {
+        /// Post or page ID
+        id: String,
+
+        /// Section ID to remove
+        section_id: String,
     },
 }
 
@@ -233,9 +243,14 @@ async fn main() {
         } => {
             commands::modify::run(&id, section, title, status, slug).await;
         }
-        Command::Delete { id, section, force } => {
-            commands::delete::run(&id, section, force).await;
+        Command::Trash { id } => {
+            commands::trash::run(&id).await;
         }
+        Command::Section { command } => match command {
+            SectionCommand::Remove { id, section_id } => {
+                commands::section::run(&id, &section_id).await;
+            }
+        },
         Command::Rename {
             id,
             section,
@@ -254,5 +269,41 @@ async fn main() {
         Command::Append { id } => {
             commands::append::run(&id).await;
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn trash_command_is_public_cli() {
+        let cli = Cli::try_parse_from(["poi", "trash", "42"]).unwrap();
+        assert!(matches!(cli.command, Command::Trash { ref id } if id == "42"));
+    }
+
+    #[test]
+    fn section_remove_command_is_public_cli() {
+        let cli = Cli::try_parse_from(["poi", "section", "remove", "42", "Fb"]).unwrap();
+        match cli.command {
+            Command::Section {
+                command:
+                    SectionCommand::Remove {
+                        ref id,
+                        ref section_id,
+                    },
+            } => {
+                assert_eq!(id, "42");
+                assert_eq!(section_id, "Fb");
+            }
+            _ => panic!("unexpected command variant"),
+        }
+    }
+
+    #[test]
+    fn top_level_delete_is_removed() {
+        assert!(Cli::try_parse_from(["poi", "delete", "42"]).is_err());
+        assert!(Cli::try_parse_from(["poi", "delete", "42", "--section", "Fb"]).is_err());
+        assert!(Cli::try_parse_from(["poi", "delete", "42", "--force"]).is_err());
     }
 }

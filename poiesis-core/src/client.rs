@@ -80,8 +80,8 @@ impl WpClient {
         self.update("/posts", id, params).await
     }
 
-    pub async fn delete_post(&self, id: u64) -> Result<(), PoiesisError> {
-        self.delete("/posts", id).await
+    pub async fn trash_post(&self, id: u64) -> Result<Post, PoiesisError> {
+        self.trash("/posts", id).await
     }
 
     // --- Pages ---
@@ -105,8 +105,8 @@ impl WpClient {
         self.update("/pages", id, params).await
     }
 
-    pub async fn delete_page(&self, id: u64) -> Result<(), PoiesisError> {
-        self.delete("/pages", id).await
+    pub async fn trash_page(&self, id: u64) -> Result<Post, PoiesisError> {
+        self.trash("/pages", id).await
     }
 
     // --- Internal implementation ---
@@ -215,39 +215,15 @@ impl WpClient {
         self.handle_response(resp).await
     }
 
-    async fn delete(&self, endpoint: &str, id: u64) -> Result<(), PoiesisError> {
+    /// Move a post or page to the trash (reversible).
+    ///
+    /// Sends `DELETE /wp-json/wp/v2/{posts|pages}/{id}` with no query parameters,
+    /// so WordPress trashes the content instead of permanently deleting it. The
+    /// response is the trashed object with `status` set to `trash`.
+    async fn trash(&self, endpoint: &str, id: u64) -> Result<Post, PoiesisError> {
         let url = format!("{}{}/{}", self.base_url, endpoint, id);
-        let resp = self
-            .http
-            .delete(&url)
-            .query(&[("force", "true")])
-            .send()
-            .await?;
-
-        let status = resp.status();
-        if status.is_success() {
-            return Ok(());
-        }
-
-        let body = resp.text().await.unwrap_or_default();
-        if let Ok(wp_err) = serde_json::from_str::<WpErrorResponse>(&body) {
-            let http_status = wp_err
-                .data
-                .as_ref()
-                .and_then(|d| d.status)
-                .unwrap_or(status.as_u16());
-            return Err(PoiesisError::WpApi {
-                code: wp_err.code,
-                message: wp_err.message,
-                status: http_status,
-            });
-        }
-
-        Err(PoiesisError::WpApi {
-            code: "unknown".to_string(),
-            message: format!("HTTP {}", status),
-            status: status.as_u16(),
-        })
+        let resp = self.http.delete(&url).send().await?;
+        self.handle_response(resp).await
     }
 
     async fn handle_response<T>(&self, resp: reqwest::Response) -> Result<T, PoiesisError>
@@ -296,7 +272,7 @@ impl WpClient {
 mod tests {
     use super::*;
     use crate::types::PostStatus;
-    use wiremock::matchers::{header, method, path, query_param};
+    use wiremock::matchers::{header, method, path, query_param, query_param_is_missing};
     use wiremock::{Mock, MockServer, ResponseTemplate};
 
     fn make_post_json(id: u64, title: &str) -> serde_json::Value {
@@ -402,24 +378,39 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn test_delete_post() {
+    async fn test_trash_post_sends_no_force_param() {
         let server = MockServer::start().await;
+        let mut trashed = make_post_json(42, "To Trash");
+        trashed["status"] = serde_json::json!("trash");
         Mock::given(method("DELETE"))
             .and(path("/wp-json/wp/v2/posts/42"))
-            .and(query_param("force", "true"))
-            .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
-                "deleted": true,
-                "previous": make_post_json(42, "Deleted Post")
-            })))
+            .and(query_param_is_missing("force"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(&trashed))
             .mount(&server)
             .await;
 
         let client = WpClient::new(&make_config(&server)).unwrap();
-        // delete returns Ok(()) — we just check no error
-        let result = client.delete_post(42).await;
-        // The response is 200 but body may not parse as Post — need custom handling
-        // Since delete() just checks status.is_success(), this should be Ok
-        assert!(result.is_ok());
+        let post = client.trash_post(42).await.unwrap();
+        assert_eq!(post.status, PostStatus::Trash);
+    }
+
+    #[tokio::test]
+    async fn test_trash_page_sends_no_force_param() {
+        let server = MockServer::start().await;
+        let mut trashed = make_post_json(7, "About Page");
+        trashed["type"] = serde_json::json!("page");
+        trashed["status"] = serde_json::json!("trash");
+        Mock::given(method("DELETE"))
+            .and(path("/wp-json/wp/v2/pages/7"))
+            .and(query_param_is_missing("force"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(&trashed))
+            .mount(&server)
+            .await;
+
+        let client = WpClient::new(&make_config(&server)).unwrap();
+        let post = client.trash_page(7).await.unwrap();
+        assert_eq!(post.status, PostStatus::Trash);
+        assert_eq!(post.post_type, "page");
     }
 
     #[tokio::test]
