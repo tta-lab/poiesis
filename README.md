@@ -108,12 +108,23 @@ echo "## Final Notes\n\nFinal content." | poi append 42
 # Rename heading
 poi rename 42 --section Fb "New Heading Name"
 
-# Delete section
-poi delete 42 --section Fb
-
-# Trash entire post (requires --force)
-poi delete 42 --force
+# Remove a section
+poi section remove 42 Fb
 ```
+
+### Trash posts and pages
+
+`poi trash` moves an entire post or page to the WordPress trash. It is reversible
+(restore from the WP admin) and needs no `--force` or confirmation flag:
+
+```bash
+poi trash 42       # trash post 42
+poi trash 7        # trash page 7
+```
+
+Post vs page is auto-detected. The trash request is sent without a `force`
+parameter, so the WordPress trash endpoint can never permanently delete content
+through this CLI.
 
 ## Section IDs
 
